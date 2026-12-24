@@ -1,3 +1,8 @@
+Unreleased
+----------
+
+* Renamed the project to SierraBreezeModern with separate plugin and configuration IDs.
+
 V2.1.1
 --------
 
@@ -63,7 +68,7 @@ V1.0.3
 V1.0.2
 ---------
 
-* SBE detached from BE to increase Contributors visibility
+* Modern detached from BE to increase Contributors visibility
 
 V1.0.1
 ---------
@@ -111,9 +116,9 @@ V0.9RC
 
 * Added option for button horizontal offset
 
-* Enhanced resizing area now applies to SBE's tiny border, i.e., the 1 px outline border
+* Expanded resizing area now applies to the tiny border, i.e., the 1 px outline border
 
-* Grip option now applies to to SBE's tiny border, i.e., the 1 px outline border
+* Grip option now applies to to the tiny border, i.e., the 1 px outline border
 
 V0.8.12
 ---------
@@ -166,12 +171,12 @@ V0.8.4
 V0.8.3
 ---------
 
-* Further minor tweak of Dark Aurorae macOS and SBE themes under indirect unison hovering when animation is enabled
+* Further minor tweak of Dark Aurorae macOS and Modern themes under indirect unison hovering when animation is enabled
 
 V0.8.3
 ---------
 
-* Further minor tweak of Dark Aurorae macOS and SBE themes under indirect unison hovering when animation is enabled
+* Further minor tweak of Dark Aurorae macOS and Modern themes under indirect unison hovering when animation is enabled
 
 V0.8.2
 ---------
@@ -181,7 +186,7 @@ V0.8.2
 V0.8.1
 ---------
 
-* Minor tweak of Dark Aurorae macOS and SBE themes under indirect unison hovering when animation is enabled
+* Minor tweak of Dark Aurorae macOS and Modern themes under indirect unison hovering when animation is enabled
 
 V0.8.0
 ---------
@@ -197,7 +202,7 @@ V0.7.7
 ---------
 
 * README update
-* SierraBreezeEnhanced renamed to Sierra Breeze Enhanced
+* Updated the display name in System Settings
 * Gradients apply to inactive windows but slightlier than to active windows
 * Resize of some Dark Aurorae symbols
 * mac renamed to macOS
@@ -328,7 +333,7 @@ V0.4.6
 ---------
 
 * Changes to be in sync with upstream Breeze
-* Added the checkbox "Only for dialogs" to the exception dialog to support separate settings for dialogs (Ported from BreezeEnhanced).
+* Added the checkbox "Only for dialogs" to the exception dialog to support separate settings for dialogs (Ported from the upstream decoration).
 
 V0.4.5
 ---------
@@ -387,8 +392,8 @@ V0.3
 ---------
 
 * Added option to display small shadows for inactive windows as a way to make the active window more salient wrt others (issue #4).
-* Ported Match Title Bar Color from Sierra Breeze. It matches the "BackgroundNormal" color under "Windows" section of the color scheme. Title Bar Text Color is manipulated to guarantee visibility (issue #5).
-* Ported Font Weight Combobox from Breeze Enhanced.
+* Ported Match Title Bar Color from the upstream decoration. It matches the "BackgroundNormal" color under "Windows" section of the color scheme. Title Bar Text Color is manipulated to guarantee visibility (issue #5).
+* Ported Font Weight Combobox from the upstream decoration.
 * Other minor fixes and code clean-up.
 
 V0.2
