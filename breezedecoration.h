@@ -90,6 +90,7 @@ namespace Breeze
 
         //*@name maximization modes
         //@{
+        qreal maximizedTopRadius() const;
         inline bool isMaximized() const;
         inline bool isMaximizedHorizontally() const;
         inline bool isMaximizedVertically() const;

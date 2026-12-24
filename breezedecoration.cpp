@@ -847,6 +847,11 @@ namespace Breeze
         }
     }
 
+    qreal Decoration::maximizedTopRadius() const
+    {
+        return m_internalSettings->roundedTopCornersWhenMaximized() ? m_internalSettings->cornerRadius() : 0;
+    }
+
     void Decoration::calculateWindowAndTitleBarShapes(const bool windowShapeOnly)
     {
         auto c = window();
@@ -862,11 +867,8 @@ namespace Breeze
             {
                 m_titleBarPath->addRect(m_titleRect);
             }
-            else if (isMaximized() || isMaximizedHorizontally() || isMaximizedVertically()
-                || isLeftEdge() || isRightEdge())
-            {
-                *m_titleBarPath = roundedTopCornersPath(m_titleRect, 0.5 * s->smallSpacing() * m_internalSettings->cornerRadius());
-            }
+            else if (c->isMaximized())
+                *m_titleBarPath = roundedTopCornersPath(m_titleRect, maximizedTopRadius());
             else if (c->isShaded())
             {
                 m_titleBarPath->addRoundedRect(m_titleRect, 0.5 * s->smallSpacing() * m_internalSettings->cornerRadius(), 0.5 * s->smallSpacing() * m_internalSettings->cornerRadius());
@@ -892,12 +894,12 @@ namespace Breeze
         m_windowPath->clear(); // clear the path for subsequent calls to this function
         if (!c->isShaded())
         {
-            if (s->isAlphaChannelSupported() && isMaximized())
-                *m_windowPath = roundedTopCornersPath(rect(), 0.5 * s->smallSpacing() * m_internalSettings->cornerRadius());
-            else if (s->isAlphaChannelSupported())
-                m_windowPath->addRoundedRect(rect(), 0.5 * s->smallSpacing() * m_internalSettings->cornerRadius(), 0.5 * s->smallSpacing() * m_internalSettings->cornerRadius());
-            else
+            if (!s->isAlphaChannelSupported())
                 m_windowPath->addRect(rect());
+            else if (c->isMaximized())
+                *m_windowPath = roundedTopCornersPath(rect(), maximizedTopRadius());
+            else
+                m_windowPath->addRoundedRect(rect(), 0.5 * s->smallSpacing() * m_internalSettings->cornerRadius(), 0.5 * s->smallSpacing() * m_internalSettings->cornerRadius());
         }
         else
         {
@@ -1066,11 +1068,8 @@ namespace Breeze
         auto s = settings();
         if (!s->isAlphaChannelSupported())
             painter->drawRect(titleRect);
-        else if (isMaximized() || isMaximizedHorizontally() || isMaximizedVertically()
-            || isLeftEdge() || isRightEdge())
-        {
-            painter->drawPath(roundedTopCornersPath(titleRect, m_internalSettings->cornerRadius()));
-        }
+        else if (c->isMaximized())
+            painter->drawPath(roundedTopCornersPath(titleRect, maximizedTopRadius()));
         else if (!hasBorders())
         {
             painter->setClipRect(titleRect, Qt::IntersectClip);

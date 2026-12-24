@@ -41,13 +41,20 @@
         </widget>
        </item>
        <item row="9" column="1" colspan="4">
+        <widget class="QCheckBox" name="roundedTopCornersWhenMaximized">
+         <property name="text">
+          <string>Round top corners of maximized windows</string>
+         </property>
+        </widget>
+       </item>
+       <item row="10" column="1" colspan="4">
         <widget class="QCheckBox" name="unisonHovering">
          <property name="text">
           <string>Unison hovering</string>
          </property>
         </widget>
        </item>
-       <item row="14" column="2">
+       <item row="15" column="2">
         <widget class="QSpinBox" name="gradientSpinBox">
          <property name="enabled">
           <bool>false</bool>
@@ -60,7 +67,7 @@
          </property>
         </widget>
        </item>
-       <item row="12" column="1" colspan="4">
+       <item row="13" column="1" colspan="4">
         <widget class="QCheckBox" name="drawBorderOnMaximizedWindows">
          <property name="text">
           <string>Allow resizing maximized windows from window edges</string>
@@ -127,7 +134,7 @@
          </property>
         </widget>
        </item>
-       <item row="13" column="1" colspan="4">
+       <item row="14" column="1" colspan="4">
         <widget class="QCheckBox" name="drawBackgroundGradient">
          <property name="text">
           <string>Draw window background gradient</string>
@@ -151,7 +158,7 @@
          </property>
         </widget>
        </item>
-       <item row="14" column="1">
+       <item row="15" column="1">
         <widget class="QLabel" name="label_7">
          <property name="enabled">
           <bool>false</bool>
@@ -433,14 +440,14 @@
          </property>
         </widget>
        </item>
-       <item row="10" column="1" colspan="4">
+       <item row="11" column="1" colspan="4">
         <widget class="QCheckBox" name="matchColorForTitleBar">
          <property name="text">
           <string>Match Title Bar to Window color</string>
          </property>
         </widget>
        </item>
-       <item row="11" column="1" colspan="4">
+       <item row="12" column="1" colspan="4">
          <widget class="QCheckBox" name="systemForegroundColor">
            <property name="text">
              <string>Use System Foreground Colors</string>
@@ -801,6 +808,8 @@
   <tabstop>matchColorForTitleBar</tabstop>
   <tabstop>systemForegroundColor</tabstop>
   <tabstop>unisonHovering</tabstop>
+  <tabstop>roundedBottomCorners</tabstop>
+  <tabstop>roundedTopCornersWhenMaximized</tabstop>
   <tabstop>drawBorderOnMaximizedWindows</tabstop>
   <tabstop>cornerRadiusSpinBox</tabstop>
   <tabstop>drawBackgroundGradient</tabstop>

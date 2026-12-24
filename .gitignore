@@ -1,4 +1,5 @@
 build
+.developer
 .vscode
 .cache
 .clang-format
