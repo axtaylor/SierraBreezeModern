@@ -1,123 +1,163 @@
-# Sierra Breeze Enhanced
+# SierraBreezeModern
 
-**Ported to Plasma 6 (community mantained)**
+SierraBreezeModern is a native KWin window decoration for KDE Plasma 6. It lets
+you position the window title, customize buttons and shadows, and control how
+corners look when a window is tiled or maximized.
 
-Be aware that this README file needs an update.
-
-## Overview
-
-Sierra Breeze Enhanced started as a fork of Breeze Enhanced decoration. It has the following main features:
-
- * Button style options: Plasma / Gnome / macOS Sierra / macOS Dark Aurorae / SBE Sierra themes / SBE Dark Aurorae themes / Color Symbols themes / Monochrome Symbols themes (Note: the application menu button is considered special and does not change).
- * Button spacing and padding Options.
- * Button hovering animation.
- * Option to make all button symbols to appear at unison on hovering (Note: it does not apply to symbol themes).
- * Titlebar style options: SBE own style of Line Separation between Titlebar and Window / Match Titlebar color to Window color / Hide Titlebar under certain circumstances (Never/Maximization/Any Maximization (including H/V)/Always) / Gradient Adjustments / Opacity Adjustments.
- * Specific Shadow settings for inactive windows
- 
- 
-### Screenshot of SBE Sierra theme (or How it All started...)
+![Modern window style](screenshots/modern-window.png)
 
 
-![Active Buttons](screenshots/ActiveButtons.gif?raw=true "Active Buttons")
-![Inactive Buttons](screenshots/InactiveButtons.gif?raw=true "Inactive Buttons")
+![Active window buttons](screenshots/ActiveButtons.gif)
 
+![Inactive window buttons](screenshots/InactiveButtons.gif)
 
-### Screenshot of Settings
+## Install from source
 
+Use a Plasma 6.3 or newer desktop with **KDecoration3** development files that
+match your installed KWin. The build uses C++20, Qt 6.6 or newer, KDE Frameworks
+6, CMake and Extra CMake Modules. Build the plugin again after a KWin upgrade
+if Plasma can no longer load it.
 
-![SBE Settings](screenshots/SBE_settings.png?raw=true "SBE Settings")
+The package commands below install **build dependencies**. Download the source
+from this repository's **Code** menu, extract it, and open a terminal in the
+directory containing `CMakeLists.txt`. Once you've installed the dependencies for
+your distribution, continue to [Build and activate](#build-and-activate).
 
+### Fedora KDE Plasma Desktop
 
-## Installation
+[KDecoration development package](https://packages.fedoraproject.org/pkgs/kdecoration/kdecoration-devel/)
 
-Please note that after installing, you need to restart KWin by executing either `kwin_x11 --replace` or `kwin_wayland --replace` in krunner (depending on whether your session runs upon X11 or Wayland). Alternatively, restarting the KDE session is obviously also an option. Then, Sierra Breeze Enhanced will appear in *System Settings &rarr; Application Style &rarr; Window Decorations*.
-
-### Method 1: Install prebuilt packages
-- Ubuntu:
 ```sh
-sudo add-apt-repository ppa:krisives/sierrabreezeenhanced
+sudo dnf install gcc-c++ cmake make extra-cmake-modules gettext \
+  qt6-qtbase-devel qt6-qtbase-private-devel qt6-qtdeclarative-devel \
+  kdecoration-devel kf6-kcmutils-devel kf6-kconfig-devel kf6-kconfigwidgets-devel \
+  kf6-kcoreaddons-devel kf6-kguiaddons-devel kf6-kiconthemes-devel \
+  kf6-ki18n-devel kf6-kwindowsystem-devel libxcb-devel
+```
+
+### Arch Linux and EndeavourOS
+
+[KDecoration package and dependencies](https://archlinux.org/packages/extra/x86_64/kdecoration/)
+
+```sh
+sudo pacman -S --needed base-devel cmake extra-cmake-modules gettext \
+  qt6-base qt6-declarative kdecoration kcmutils kconfig kconfigwidgets \
+  kcoreaddons kguiaddons kiconthemes ki18n kwindowsystem libxcb
+```
+
+### Debian 13 and Kubuntu 26.04
+
+KDecoration3 development files are available for [Debian 13](https://packages.debian.org/trixie/libkdecorations3-dev)
+and [Ubuntu 26.04](https://packages.ubuntu.com/resolute/libkdecorations3-dev).
+
+```sh
 sudo apt update
-sudo apt install sierrabreezeenhanced
+sudo apt install build-essential cmake extra-cmake-modules gettext \
+  qt6-base-dev qt6-base-private-dev qt6-declarative-dev libxcb1-dev \
+  libkdecorations3-dev libkf6kcmutils-dev libkf6config-dev libkf6configwidgets-dev \
+  libkf6coreaddons-dev libkf6guiaddons-dev libkf6iconthemes-dev \
+  libkf6i18n-dev libkf6windowsystem-dev
 ```
-- openSUSE:
+
+### openSUSE Tumbleweed
+
 ```sh
-sudo zypper ar obs://home:trmdi trmdi
-sudo zypper in SierraBreezeEnhanced
-```
-- Arch Linux:
-```
-git clone https://aur.archlinux.org/kwin-decoration-sierra-breeze-enhanced-git.git
-cd kwin-decoration-sierra-breeze-enhanced-git
-makepkg -si
-cd ..
-rm -rf kwin-decoration-sierra-breeze-enhanced-git
+sudo zypper install gcc-c++ cmake make extra-cmake-modules gettext-tools \
+  qt6-widgets-devel qt6-dbus-devel qt6-gui-private-devel qt6-declarative-devel libxcb-devel \
+  kdecoration6-devel kf6-kcmutils-devel kf6-kconfig-devel kf6-kconfigwidgets-devel \
+  kf6-kcoreaddons-devel kf6-kguiaddons-devel kf6-kiconthemes-devel \
+  kf6-ki18n-devel kf6-kwindowsystem-devel
 ```
 
-- Alpine Linux:
-``` shell
-sudo echo "http://dl-cdn.alpinelinux.org/alpine/edge/testing" >> /etc/apk/repositories
-sudo apk update
-sudo apk add sierrabreezeenhanced
-```
+### Alpine Linux
 
-### Method 2: Compile from source code
-*Compilation should NOT be done against versions of Plasma < 6.3\*
+Enable the [community repository](https://pkgs.alpinelinux.org/package/edge/community/x86_64/kdecoration-dev) for your Alpine release. Run these commands
+as root or with `doas`.
 
-#### Step 1: Build dependencies
-
-- Ubuntu
-``` shell
-sudo apt install build-essential libkf6config-dev libkdecorations2-dev qtdeclarative6-dev extra-cmake-modules libkf6guiaddons-dev libkf6configwidgets-dev libkf6windowsystem-dev libkf6coreaddons-dev libkf6iconthemes-dev gettext cmake
-```
-- Arch Linux
-``` shell
-sudo pacman -S base-devel # Required development packages
-sudo pacman -S kdecoration qt6-declarative    # Decoration
-sudo pacman -S cmake extra-cmake-modules                    # Installation
-```
-- Fedora
-``` shell
-sudo dnf install cmake extra-cmake-modules kf6-kiconthemes-devel
-sudo dnf install "cmake(Qt6Core)" "cmake(Qt6Gui)" "cmake(Qt6DBus)" "cmake(KF6GuiAddons)" "cmake(KF6WindowSystem)" "cmake(KF6I18n)" "cmake(KDecoration3)" "cmake(KF6CoreAddons)" "cmake(KF6ConfigWidgets)"
-sudo dnf install qt6-qt5compat-devel kf6-kcmutils-devel qt6-qtbase-private-devel
-```
-
-- Alpine Linux
-``` shell
-sudo apk add extra-cmake-modules qt6-qtbase-dev qt6-qt5compat-dev kcmutils-dev kdecoration-dev kcoreaddons-dev kguiaddons-dev kconfigwidgets-dev kwindowsystem-dev ki18n-dev kiconthemes-dev
-```
-
-#### Step 2: Then compile and install
-- Install from script:
 ```sh
-chmod +x install.sh
-./install.sh
-```
-- Or more manually:
-Open a terminal inside the source directory and do:
-```sh
-mkdir build && cd build
-cmake .. -DCMAKE_INSTALL_PREFIX=/usr -DCMAKE_BUILD_TYPE=Release -DKDE_INSTALL_LIBDIR=lib -DBUILD_TESTING=OFF -DKDE_INSTALL_USE_QT_SYS_PATHS=ON
-make
-sudo make install
+apk add build-base cmake extra-cmake-modules gettext-dev libxcb-dev \
+  qt6-qtbase-dev qt6-qtbase-private-dev qt6-qtdeclarative-dev kdecoration-dev \
+  kcmutils-dev kconfig-dev kconfigwidgets-dev kcoreaddons-dev kguiaddons-dev \
+  kiconthemes-dev ki18n-dev kwindowsystem-dev
 ```
 
+### Build and activate
+
+Run the first two commands as your normal user. The final command installs the
+decoration, shared library and settings panel system-wide. On Alpine, use
+`doas` in place of `sudo`.
+
+```sh
+cmake -S . -B build/release -DCMAKE_BUILD_TYPE=Release \
+  -DCMAKE_INSTALL_PREFIX=/usr -DKDE_INSTALL_USE_QT_SYS_PATHS=ON
+cmake --build build/release --parallel 3
+sudo cmake --install build/release
+```
+
+Open **System Settings → Colors & Themes → Window Decorations**, select
+**SierraBreezeModern** and click **Apply**. If the list was already open,
+close and reopen System Settings. If KWin still shows the previous build,
+save your work and sign out and back in.
+
+**Upgrading from a previous fork?** Select another decoration before removing
+the old installation. Use its package manager or original build directory to
+uninstall it. The new settings file is `~/.config/sierrabreezemodernrc`.
+To reuse your settings, close System Settings and copy the previous decoration's
+configuration file to that path before first use. Keep the original as a backup.
+Reselect any custom Sierra or Dark Aurorae button preset under its new
+**Modern** name.
+
+## Customize the decoration
+
+Click the edit icon on the SierraBreezeModern tile to open its settings.
+Choose a **corner radius** above zero to see rounded corners. Rounding the
+top corners of maximized windows is off by default. The bottom-corner checkbox
+appears when KWin supports clipping borderless windows.
+
+If letters in window titles look unevenly spaced, turn on **Fractional letter
+spacing**. Full font hinting rounds each letter to a whole pixel, and some fonts
+show it more than others. **macOS buttons on the left** shows Close, Minimize and
+Maximize on the left and ignores Plasma's **Titlebar Buttons** layout, including
+any extra buttons, until you turn it off.
+
+The **General** tab also controls title alignment, button style and spacing,
+the title bar gradient and opacity. Use **Window-Specific Overrides** to match
+a window title or class with a regular expression. **Only for modal dialogs**
+limits a rule to modal windows.
+
+![SierraBreezeModern settings with an 8 px corner radius](screenshots/Settings.png)
+
+## Troubleshooting
+
+- **CMake cannot find KDecoration3.** Check that the development package
+  contains `KDecoration3Config.cmake`. Older Plasma 5 packages supply a
+  different interface.
+- **The decoration is missing from System Settings.** Check that the install
+  log places `sierrabreezemodern.so` in Qt 6's `org.kde.kdecoration3` plugin
+  directory. The settings module goes in `org.kde.kdecoration3.kcm`.
+  Run `qtpaths6 --plugin-dir` to check your distribution's Qt plugin path.
 
 ## Uninstall
 
-- Method 1: Use your Package manager
-- Method 2: Run the uninstall script
+Select another decoration and click **Apply**. From the same checkout you
+built, run the uninstall target using the original build directory.
+
 ```sh
-chmod +x uninstall.sh
-./uninstall.sh
-```
-- Method 3: or manually if previously ran the install script
-```sh
-cd build
-sudo make uninstall
+sudo cmake --build build/release --target uninstall
 ```
 
+Keep the build directory until uninstall completes. Your personal settings
+remain in `~/.config/sierrabreezemodernrc`.
 
-## Credits
-Breeze, Sierra Breeze and Breeze Enhanced for obvious reasons :)
+## Development
+
+See the [architecture](agents/ARCHITECTURE.md), [performance checks](agents/PERFORMANCE.md)
+and [test instructions](tests/README.md).
+
+## License and credits
+
+SierraBreezeModern is an independently maintained fork of work by Salva Ardid, Tsu Jan,
+the KDE window decoration authors and the contributors listed in the
+[change log](ChangeLog) and repository history. The combined project is
+distributed under the [GNU GPL v3](LICENSE). Individual source files retain
+their copyright and license notices.

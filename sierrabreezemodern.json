@@ -1,0 +1,15 @@
+{
+    "KPlugin": {
+        "Description": "Customizable window decorations for KDE Plasma 6",
+        "EnabledByDefault": true,
+        "Name": "SierraBreezeModern",
+        "ServiceTypes": [
+            "org.kde.kdecoration3"
+        ]
+    },
+    "X-KDE-ConfigModule": "kcm_sierrabreezemoderndecoration",
+    "org.kde.kdecoration3": {
+        "defaultTheme": "SierraBreezeModern",
+        "recommendedBorderSize": "Tiny"
+    }
+}
