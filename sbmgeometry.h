@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-2.0-or-later
 #pragma once
 
+#include <QFont>
 #include <QPainterPath>
 
 namespace SierraBreezeModern
@@ -59,6 +60,14 @@ namespace SierraBreezeModern
     inline QRectF titleBarRect(const QRectF &frame, qreal height)
     {
         return QRectF(frame.topLeft(), QSizeF(frame.width(), height));
+    }
+
+    inline QFont titleFont(QFont font, bool fractionalSpacing)
+    {
+        // Keep vertical hinting and let Qt shape the text with fractional horizontal advances.
+        if (fractionalSpacing)
+            font.setHintingPreference(QFont::PreferVerticalHinting);
+        return font;
     }
 
     inline QRectF captionBounds(QRectF area, const QRectF &leftButtons, const QRectF &rightButtons,

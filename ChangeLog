@@ -2,6 +2,10 @@ Unreleased
 ----------
 
 * Renamed the project to SierraBreezeModern with separate plugin and configuration IDs.
+* Added an option for fractional letter spacing in window titles.
+* Added an option for macOS button order on the left, independent of Plasma's layout.
+* Fixed uneven spacing after the first left button on maximized windows.
+* Stopped redrawing shadows on every focus change, and kept inactive windows from getting the active shadow after a settings change.
 
 V2.1.1
 --------

@@ -116,6 +116,7 @@ namespace
             ShadowParams(QPoint(0, 0), 64, 0.7),
             ShadowParams(QPoint(0, -8), 32, 0.1))};
 
+    // The active and inactive size settings list the same sizes in the same order.
     inline CompositeShadowParams lookupShadowParams(int size)
     {
         switch (size)
@@ -135,26 +136,6 @@ namespace
             return s_shadowParams[3];
         }
     }
-
-    inline CompositeShadowParams lookupShadowParamsInactiveWindows(int size)
-    {
-        switch (size)
-        {
-        case SierraBreezeModern::InternalSettings::ShadowNoneInactiveWindows:
-            return s_shadowParams[0];
-        case SierraBreezeModern::InternalSettings::ShadowSmallInactiveWindows:
-            return s_shadowParams[1];
-        case SierraBreezeModern::InternalSettings::ShadowMediumInactiveWindows:
-            return s_shadowParams[2];
-        case SierraBreezeModern::InternalSettings::ShadowLargeInactiveWindows:
-            return s_shadowParams[3];
-        case SierraBreezeModern::InternalSettings::ShadowVeryLargeInactiveWindows:
-            return s_shadowParams[4];
-        default:
-            // Fallback to the Large size.
-            return s_shadowParams[3];
-        }
-    }
 }
 
 namespace SierraBreezeModern
@@ -165,14 +146,27 @@ namespace SierraBreezeModern
 
     //________________________________________________________________
     static int g_sDecoCount = 0;
-    static int g_shadowSizeEnum = InternalSettings::ShadowLarge;
-    static int g_shadowStrength = 255;
-    static QColor g_shadowColor = Qt::black;
-    static std::shared_ptr<KDecoration3::DecorationShadow> g_sShadow;
-    static bool g_specificShadowsInactiveWindows = false;
-    static int g_shadowSizeEnumInactiveWindows = InternalSettings::ShadowLarge;
-    static int g_shadowStrengthInactiveWindows = 255;
-    static QColor g_shadowColorInactiveWindows = Qt::black;
+
+    //* everything a rendered shadow depends on
+    struct ShadowStyle
+    {
+        int size = InternalSettings::ShadowNone;
+        int strength = 0;
+        QColor color;
+        int cornerRadius = 0;
+        int spacing = 0;
+
+        bool operator==(const ShadowStyle &) const = default;
+    };
+
+    struct CachedShadow
+    {
+        ShadowStyle style;
+        std::shared_ptr<KDecoration3::DecorationShadow> shadow;
+    };
+
+    // Shared by all windows. The second entry is for inactive windows with their own shadow.
+    static CachedShadow g_shadows[2];
 
     //________________________________________________________________
     Decoration::Decoration(QObject *parent, const QVariantList &args)
@@ -188,7 +182,8 @@ namespace SierraBreezeModern
         if (g_sDecoCount == 0)
         {
             // last deco destroyed, clean up shadow
-            g_sShadow.reset();
+            for (auto &cached : g_shadows)
+                cached = {};
         }
 
         deleteSizeGrip();
@@ -426,7 +421,6 @@ namespace SierraBreezeModern
         connect(c, &KDecoration3::DecoratedWindow::adjacentScreenEdgesChanged, this, &Decoration::updateButtonsGeometry);
         connect(c, &KDecoration3::DecoratedWindow::shadedChanged, this, &Decoration::updateButtonsGeometry);
 
-        createButtons();
         createShadow();
 
         return true;
@@ -461,29 +455,12 @@ namespace SierraBreezeModern
     }
 
     //________________________________________________________________
-    void Decoration::updateShadow()
+    static std::shared_ptr<KDecoration3::DecorationShadow> renderShadow(const ShadowStyle &style)
     {
-        auto c = window();
-
-        if (!g_specificShadowsInactiveWindows || c->isActive())
-            updateActiveShadow();
-        else
-            updateInactiveShadow();
-    }
-
-    //________________________________________________________________
-    void Decoration::updateActiveShadow()
-    {
-
-        CompositeShadowParams params;
-        params = lookupShadowParams(g_shadowSizeEnum);
+        const CompositeShadowParams params = lookupShadowParams(style.size);
 
         if (params.isNone())
-        {
-            g_sShadow.reset();
-            setShadow(g_sShadow);
-            return;
-        }
+            return nullptr;
 
         auto withOpacity = [](const QColor &color, qreal opacity) -> QColor
         {
@@ -492,20 +469,19 @@ namespace SierraBreezeModern
             return c;
         };
 
-        const auto s = settings();
-
-        const QSize boxSize = BoxShadowRenderer::calculateMinimumBoxSize(2 * s->smallSpacing() * params.shadow1.radius)
-                                  .expandedTo(BoxShadowRenderer::calculateMinimumBoxSize(2 * s->smallSpacing() * params.shadow2.radius));
+        const qreal radius = 0.5 * style.spacing * (style.cornerRadius + 0.5);
+        const QSize boxSize = BoxShadowRenderer::calculateMinimumBoxSize(2 * style.spacing * params.shadow1.radius)
+                                  .expandedTo(BoxShadowRenderer::calculateMinimumBoxSize(2 * style.spacing * params.shadow2.radius));
 
         BoxShadowRenderer shadowRenderer;
-        shadowRenderer.setBorderRadius(0.5 * s->smallSpacing() * (m_internalSettings->cornerRadius() + 0.5));
+        shadowRenderer.setBorderRadius(radius);
         shadowRenderer.setBoxSize(boxSize);
 
-        const qreal strength = static_cast<qreal>(g_shadowStrength) / 255.0;
+        const qreal strength = static_cast<qreal>(style.strength) / 255.0;
         shadowRenderer.addShadow(params.shadow1.offset, params.shadow1.radius,
-                                 withOpacity(g_shadowColor, params.shadow1.opacity * strength));
+                                 withOpacity(style.color, params.shadow1.opacity * strength));
         shadowRenderer.addShadow(params.shadow2.offset, params.shadow2.radius,
-                                 withOpacity(g_shadowColor, params.shadow2.opacity * strength));
+                                 withOpacity(style.color, params.shadow2.opacity * strength));
 
         QImage shadowTexture = shadowRenderer.render();
 
@@ -528,109 +504,16 @@ namespace SierraBreezeModern
         painter.setPen(Qt::NoPen);
         painter.setBrush(Qt::black);
         painter.setCompositionMode(QPainter::CompositionMode_DestinationOut);
-        painter.drawRoundedRect(
-            innerRect,
-            0.5 * s->smallSpacing() * (m_internalSettings->cornerRadius() + 0.5),
-            0.5 * s->smallSpacing() * (m_internalSettings->cornerRadius() + 0.5));
-
-        // Draw outline.
-        // painter.setPen(withOpacity(g_shadowColor, 0.2 * strength));
-        // painter.setBrush(Qt::NoBrush);
-        // painter.setCompositionMode(QPainter::CompositionMode_SourceOver);
-        // painter.drawRoundedRect(
-        //     innerRect,
-        //     0.5*s->smallSpacing()*(m_internalSettings->cornerRadius() - 0.5),
-        //     0.5*s->smallSpacing()*(m_internalSettings->cornerRadius() - 0.5));
+        painter.drawRoundedRect(innerRect, radius, radius);
 
         painter.end();
 
-        g_sShadow = std::make_shared<KDecoration3::DecorationShadow>();
-        g_sShadow->setPadding(padding);
-        g_sShadow->setInnerShadowRect(QRect(outerRect.center(), QSize(1, 1)));
-        g_sShadow->setShadow(shadowTexture);
+        auto shadow = std::make_shared<KDecoration3::DecorationShadow>();
+        shadow->setPadding(padding);
+        shadow->setInnerShadowRect(QRect(outerRect.center(), QSize(1, 1)));
+        shadow->setShadow(shadowTexture);
 
-        setShadow(g_sShadow);
-    }
-
-    //________________________________________________________________
-    void Decoration::updateInactiveShadow()
-    {
-
-        CompositeShadowParams params;
-        params = lookupShadowParamsInactiveWindows(g_shadowSizeEnumInactiveWindows);
-
-        if (params.isNone())
-        {
-            g_sShadow.reset();
-            setShadow(g_sShadow);
-            return;
-        }
-
-        auto withOpacity = [](const QColor &color, qreal opacity) -> QColor
-        {
-            QColor c(color);
-            c.setAlphaF(opacity);
-            return c;
-        };
-
-        const auto s = settings();
-
-        const QSize boxSize = BoxShadowRenderer::calculateMinimumBoxSize(2 * s->smallSpacing() * params.shadow1.radius)
-                                  .expandedTo(BoxShadowRenderer::calculateMinimumBoxSize(2 * s->smallSpacing() * params.shadow2.radius));
-
-        BoxShadowRenderer shadowRenderer;
-        shadowRenderer.setBorderRadius(0.5 * s->smallSpacing() * (m_internalSettings->cornerRadius() + 0.5));
-        shadowRenderer.setBoxSize(boxSize);
-
-        const qreal strength = static_cast<qreal>(g_shadowStrengthInactiveWindows) / 255.0;
-        shadowRenderer.addShadow(params.shadow1.offset, params.shadow1.radius,
-                                 withOpacity(g_shadowColorInactiveWindows, params.shadow1.opacity * strength));
-        shadowRenderer.addShadow(params.shadow2.offset, params.shadow2.radius,
-                                 withOpacity(g_shadowColorInactiveWindows, params.shadow2.opacity * strength));
-
-        QImage shadowTexture = shadowRenderer.render();
-
-        QPainter painter(&shadowTexture);
-        painter.setRenderHint(QPainter::Antialiasing);
-
-        const QRect outerRect = shadowTexture.rect();
-
-        QRect boxRect(QPoint(0, 0), boxSize);
-        boxRect.moveCenter(outerRect.center());
-
-        // Mask out inner rect.
-        const QMargins padding = QMargins(
-            boxRect.left() - outerRect.left() - Metrics::Shadow_Overlap - params.offset.x(),
-            boxRect.top() - outerRect.top() - Metrics::Shadow_Overlap - params.offset.y(),
-            outerRect.right() - boxRect.right() - Metrics::Shadow_Overlap + params.offset.x(),
-            outerRect.bottom() - boxRect.bottom() - Metrics::Shadow_Overlap + params.offset.y());
-        const QRect innerRect = outerRect - padding;
-
-        painter.setPen(Qt::NoPen);
-        painter.setBrush(Qt::black);
-        painter.setCompositionMode(QPainter::CompositionMode_DestinationOut);
-        painter.drawRoundedRect(
-            innerRect,
-            0.5 * s->smallSpacing() * (m_internalSettings->cornerRadius() + 0.5),
-            0.5 * s->smallSpacing() * (m_internalSettings->cornerRadius() + 0.5));
-
-        // Draw outline.
-        // painter.setPen(withOpacity(g_shadowColorInactiveWindows, 0.2 * strength));
-        // painter.setBrush(Qt::NoBrush);
-        // painter.setCompositionMode(QPainter::CompositionMode_SourceOver);
-        // painter.drawRoundedRect(
-        //     innerRect,
-        //     0.5*s->smallSpacing()*(m_internalSettings->cornerRadius() - 0.5),
-        //     0.5*s->smallSpacing()*(m_internalSettings->cornerRadius() - 0.5));
-
-        painter.end();
-
-        g_sShadow = std::make_shared<KDecoration3::DecorationShadow>();
-        g_sShadow->setPadding(padding);
-        g_sShadow->setInnerShadowRect(QRect(outerRect.center(), QSize(1, 1)));
-        g_sShadow->setShadow(shadowTexture);
-
-        setShadow(g_sShadow);
+        return shadow;
     }
 
     //________________________________________________________________
@@ -711,6 +594,8 @@ namespace SierraBreezeModern
 
         // borders
         recalculateBorders();
+        if (!m_leftButtons || m_macOsButtonLayout != m_internalSettings->macOsButtonLayout())
+            createButtons();
 
         // shadow
         createShadow();
@@ -739,7 +624,7 @@ namespace SierraBreezeModern
         else
         {
 
-            QFontMetrics fm(s->font());
+            QFontMetrics fm(titleFont(s->font(), m_internalSettings->fractionalTitleSpacing()));
             top += qMax(fm.height(), buttonHeight());
 
             // padding below
@@ -773,8 +658,25 @@ namespace SierraBreezeModern
     //________________________________________________________________
     void Decoration::createButtons()
     {
-        m_leftButtons = new KDecoration3::DecorationButtonGroup(KDecoration3::DecorationButtonGroup::Position::Left, this, &Button::create);
-        m_rightButtons = new KDecoration3::DecorationButtonGroup(KDecoration3::DecorationButtonGroup::Position::Right, this, &Button::create);
+        using Group = KDecoration3::DecorationButtonGroup;
+        using Type = KDecoration3::DecorationButtonType;
+
+        delete m_leftButtons;
+        delete m_rightButtons;
+        m_macOsButtonLayout = m_internalSettings->macOsButtonLayout();
+        if (m_macOsButtonLayout)
+        {
+            // Manually populated groups ignore later changes to Plasma's global layout.
+            m_leftButtons = new Group(this);
+            m_rightButtons = new Group(this);
+            for (auto type : {Type::Close, Type::Minimize, Type::Maximize})
+                m_leftButtons->addButton(Button::create(type, this, m_leftButtons));
+        }
+        else
+        {
+            m_leftButtons = new Group(Group::Position::Left, this, &Button::create);
+            m_rightButtons = new Group(Group::Position::Right, this, &Button::create);
+        }
         updateButtonsGeometryDelayed(); // Calling delayed function because borderTop() is signaling 0 initially.
     }
 
@@ -843,17 +745,8 @@ namespace SierraBreezeModern
             // spacing (use our own spacing instead of s->smallSpacing()*Metrics::TitleBar_ButtonSpacing)
             m_leftButtons->setSpacing(0.5 * s->smallSpacing() * m_internalSettings->buttonSpacing());
 
-            if (isLeftEdge())
-            {
-                // add offsets on the side buttons, to preserve padding, but satisfy Fitts law
-                auto button = static_cast<Button *>(m_leftButtons->buttons().front());
-                button->setGeometry(QRectF(QPoint(0, 0), QSizeF(bWidth + hPadding, bHeight)));
-                button->setFlag(Button::FlagFirstInList);
-
-                m_leftButtons->setPos(QPointF(hMargin, verticalOffset + vPadding));
-            }
-            else
-                m_leftButtons->setPos(QPointF(hMargin + borderLeft(), verticalOffset + vPadding));
+            // Icons sit at the left of their button, so widening the first one would only open a gap after it.
+            m_leftButtons->setPos(QPointF(hMargin + borderLeft(), verticalOffset + vPadding));
         }
 
         // right buttons
@@ -865,7 +758,7 @@ namespace SierraBreezeModern
 
             if (isRightEdge())
             {
-
+                // widen the last button towards the screen edge, to satisfy Fitts law
                 auto button = static_cast<Button *>(m_rightButtons->buttons().back());
                 button->setGeometry(QRectF(QPoint(0, 0), QSizeF(bWidth + hPadding, bHeight)));
                 button->setFlag(Button::FlagLastInList);
@@ -959,14 +852,15 @@ namespace SierraBreezeModern
         m_leftButtons->paint(painter, repaintRegion);
         m_rightButtons->paint(painter, repaintRegion);
 
-        const auto [bounds, alignment] = captionRect();
+        const QFont font = titleFont(s->font(), m_internalSettings->fractionalTitleSpacing());
+        const QFontMetricsF metrics(font, painter->device());
+        const auto [bounds, alignment] = captionRect(metrics);
         if (bounds.isEmpty() || !bounds.intersects(repaintRegion))
             return;
 
         painter->save();
-        painter->setFont(s->font());
+        painter->setFont(font);
         painter->setPen(fontColor());
-        const QFontMetricsF metrics(painter->font(), painter->device());
         const QString caption = metrics.elidedText(c->caption(), Qt::ElideMiddle, bounds.width());
         painter->drawText(bounds, alignment | Qt::TextSingleLine | Qt::AlignAbsolute, caption);
         painter->restore();
@@ -1006,7 +900,7 @@ namespace SierraBreezeModern
     }
 
     //________________________________________________________________
-    QPair<QRectF, Qt::Alignment> Decoration::captionRect() const
+    QPair<QRectF, Qt::Alignment> Decoration::captionRect(const QFontMetricsF &metrics) const
     {
         const auto s = settings();
         const qreal spacing = s->smallSpacing();
@@ -1027,7 +921,7 @@ namespace SierraBreezeModern
         default:
         case InternalSettings::AlignCenterFullWidth:
         {
-            const qreal halfWidth = s->fontMetrics().horizontalAdvance(window()->caption()) / 2;
+            const qreal halfWidth = metrics.horizontalAdvance(window()->caption()) / 2;
             const qreal center = fullRect.center().x();
             if (center - halfWidth < bounds.left())
                 return {bounds, Qt::AlignVCenter | Qt::AlignLeft};
@@ -1041,37 +935,20 @@ namespace SierraBreezeModern
     //________________________________________________________________
     void Decoration::createShadow()
     {
-        if (!g_sShadow)
-        {
-            g_shadowSizeEnum = m_internalSettings->shadowSize();
-            g_shadowStrength = m_internalSettings->shadowStrength();
-            g_shadowColor = m_internalSettings->shadowColor();
-            g_specificShadowsInactiveWindows = m_internalSettings->specificShadowsInactiveWindows();
-            g_shadowSizeEnumInactiveWindows = m_internalSettings->shadowSizeInactiveWindows();
-            g_shadowStrengthInactiveWindows = m_internalSettings->shadowStrengthInactiveWindows();
-            g_shadowColorInactiveWindows = m_internalSettings->shadowColorInactiveWindows();
+        const auto &config = *m_internalSettings;
+        const bool inactive = config.specificShadowsInactiveWindows() && !window()->isActive();
+        const ShadowStyle style{
+            inactive ? config.shadowSizeInactiveWindows() : config.shadowSize(),
+            inactive ? config.shadowStrengthInactiveWindows() : config.shadowStrength(),
+            inactive ? config.shadowColorInactiveWindows() : config.shadowColor(),
+            config.cornerRadius(),
+            settings()->smallSpacing()};
 
-            updateShadow();
-        }
-        else if (g_shadowSizeEnum != m_internalSettings->shadowSize() || g_shadowStrength != m_internalSettings->shadowStrength() || g_shadowColor != m_internalSettings->shadowColor())
-        {
-            g_shadowSizeEnum = m_internalSettings->shadowSize();
-            g_shadowStrength = m_internalSettings->shadowStrength();
-            g_shadowColor = m_internalSettings->shadowColor();
-
-            updateActiveShadow();
-        }
-        else if (g_specificShadowsInactiveWindows != m_internalSettings->specificShadowsInactiveWindows() || g_shadowSizeEnumInactiveWindows != m_internalSettings->shadowSizeInactiveWindows() || g_shadowStrengthInactiveWindows != m_internalSettings->shadowStrengthInactiveWindows() || g_shadowColorInactiveWindows != m_internalSettings->shadowColorInactiveWindows())
-        {
-            g_specificShadowsInactiveWindows = m_internalSettings->specificShadowsInactiveWindows();
-            g_shadowSizeEnumInactiveWindows = m_internalSettings->shadowSizeInactiveWindows();
-            g_shadowStrengthInactiveWindows = m_internalSettings->shadowStrengthInactiveWindows();
-            g_shadowColorInactiveWindows = m_internalSettings->shadowColorInactiveWindows();
-
-            updateInactiveShadow();
-        }
-        else
-            updateShadow();
+        // Rendering blurs an image, so only do it when the result would change.
+        auto &cached = g_shadows[inactive];
+        if (cached.style != style)
+            cached = {style, renderShadow(style)};
+        setShadow(cached.shadow);
     }
 
     //_________________________________________________________________

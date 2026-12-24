@@ -140,13 +140,10 @@ namespace SierraBreezeModern
         private:
 
         //* return the rect in which caption will be drawn
-        QPair<QRectF, Qt::Alignment> captionRect() const;
+        QPair<QRectF, Qt::Alignment> captionRect(const QFontMetricsF &metrics) const;
 
         void createButtons();
         void paintTitleBar(QPainter *painter, const QRectF &repaintRegion);
-        void updateShadow();
-        void updateActiveShadow();
-        void updateInactiveShadow();
 
         //*@name border size
         //@{
@@ -165,6 +162,7 @@ namespace SierraBreezeModern
         //@}
 
         InternalSettingsPtr m_internalSettings;
+        bool m_macOsButtonLayout = false;
         KDecoration3::DecorationButtonGroup *m_leftButtons = nullptr;
         KDecoration3::DecorationButtonGroup *m_rightButtons = nullptr;
 

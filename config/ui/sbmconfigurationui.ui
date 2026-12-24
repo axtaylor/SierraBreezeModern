@@ -250,17 +250,24 @@
         </widget>
        </item>
        <item row="0" column="3">
-        <spacer name="horizontalSpacer">
-         <property name="orientation">
-          <enum>Qt::Horizontal</enum>
+        <widget class="QCheckBox" name="fractionalTitleSpacing">
+         <property name="text">
+          <string>Fractional letter spacing</string>
          </property>
-         <property name="sizeHint" stdset="0">
-          <size>
-           <width>40</width>
-           <height>20</height>
-          </size>
+         <property name="toolTip">
+          <string>Use the font’s natural letter widths in window titles. Try this if some letters look crowded or too far apart.</string>
          </property>
-        </spacer>
+        </widget>
+       </item>
+       <item row="2" column="3">
+        <widget class="QCheckBox" name="macOsButtonLayout">
+         <property name="text">
+          <string>macOS buttons on the left</string>
+         </property>
+         <property name="toolTip">
+          <string>Show Close, Minimize, and Maximize on the left. Turn this off to use your Plasma button layout again.</string>
+         </property>
+        </widget>
        </item>
        <item row="6" column="2">
         <widget class="QComboBox" name="hideTitleBar">
@@ -799,8 +806,10 @@
  <tabstops>
   <tabstop>tabWidget</tabstop>
   <tabstop>titleAlignment</tabstop>
+  <tabstop>fractionalTitleSpacing</tabstop>
   <tabstop>buttonSize</tabstop>
   <tabstop>buttonStyle</tabstop>
+  <tabstop>macOsButtonLayout</tabstop>
   <tabstop>buttonSpacing</tabstop>
   <tabstop>buttonPadding</tabstop>
   <tabstop>hOffset</tabstop>

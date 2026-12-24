@@ -16,16 +16,20 @@ and a disabled session bus. The test run should have zero failures.
 
 - `projectIdentity` checks the decoration name, settings panel ID, default theme
   and configuration filename.
-- `cornerSettings` exercises both checkboxes, Apply, reload, Defaults and radius
+- `cornerSettings` exercises the corner, letter spacing and macOS button checkboxes, Apply, reload, Defaults and radius
   persistence. Resetting just the top checkbox must enable Apply.
 - `decorationPreview` loads the built decoration through KWin's private preview
   module. It checks painted pixels for left alignment and fractional width,
-  edge-specific radii, maximization and a settings reload. Qt QML development
+  edge-specific radii, maximization and a settings reload. It also switches the
+  macOS button layout on and off and checks that shadows are only redrawn when
+  their settings change. Qt QML development
   files enable this test. Install the KWin decoration preview module to run it.
   Check the verbose output for skips when validating a release.
 - `topCornerGeometry`, `frameGeometry` and `captionGeometry` check corner
   clipping, screen edges, fractional dimensions, button clearance and narrow
   titles without requiring the preview module.
+- `titleFontSpacing` checks that the letter spacing option yields fractional
+  letter widths.
 - `dialogOnlyRule` and `exceptionRoundTrip` check modal matching, invalid and
   disabled expressions, foreground overrides, legacy rules and deletion.
 - `topCornerCost` times construction of a single rounded title path. To compare
@@ -52,4 +56,4 @@ Use these checks before publishing a release.
 For compatibility checks, build with the oldest supported KDecoration3 headers
 and a current set. Record the exact versions and any missing APIs. To exercise
 the fallback with modern headers, configure a separate build directory with
-`-DBUILD_TESTING=ON -DBREEZE_HAVE_BORDER_RADIUS=OFF` and repeat the suite.
+`-DBUILD_TESTING=ON -DSBM_HAVE_BORDER_RADIUS=OFF` and repeat the suite.

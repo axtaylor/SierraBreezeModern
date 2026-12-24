@@ -88,6 +88,14 @@
       <default>AlignCenterFullWidth</default>
     </entry>
 
+    <entry name="FractionalTitleSpacing" type="Bool">
+      <default>false</default>
+    </entry>
+
+    <entry name="MacOsButtonLayout" type="Bool">
+      <default>false</default>
+    </entry>
+
     <!-- button size -->
     <entry name="ButtonSize" type="Enum">
       <choices>

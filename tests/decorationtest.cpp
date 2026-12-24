@@ -15,6 +15,8 @@
 
 #ifdef DECORATION_PATH
 #include <KDecoration3/Decoration>
+#include <KDecoration3/DecorationButtonGroup>
+#include <KDecoration3/DecorationSettings>
 #include <QPainter>
 #include <QPluginLoader>
 #include <QQmlComponent>
@@ -51,7 +53,22 @@ private Q_SLOTS:
         auto top = module->widget()->findChild<QCheckBox *>("roundedTopCornersWhenMaximized");
         auto bottom = module->widget()->findChild<QCheckBox *>("roundedBottomCorners");
         auto radius = module->widget()->findChild<QSpinBox *>("cornerRadiusSpinBox");
-        QVERIFY(top && bottom && radius);
+        auto spacing = module->widget()->findChild<QCheckBox *>("fractionalTitleSpacing");
+        auto mac = module->widget()->findChild<QCheckBox *>("macOsButtonLayout");
+        QVERIFY(top && bottom && radius && spacing && mac);
+        for (auto option : {spacing, mac}) {
+            QVERIFY(!option->isChecked());
+            option->click();
+            QVERIFY(module->needsSave());
+            module->save();
+            module->load();
+            QVERIFY(option->isChecked() && !module->needsSave());
+            module->defaults();
+            QVERIFY(!option->isChecked() && module->needsSave());
+            module->save();
+            module->load();
+            QVERIFY(!option->isChecked() && !module->needsSave());
+        }
         QVERIFY(!top->isChecked() && !bottom->isChecked());
         top->click();
         QVERIFY(module->needsSave());
@@ -152,9 +169,85 @@ private Q_SLOTS:
         QVERIFY(decorationSettings);
         QVERIFY(QMetaObject::invokeMethod(decorationSettings, "reconfigured"));
         QCOMPARE(render().pixelColor(0, 0).alpha(), 0);
+
+        using Group = KDecoration3::DecorationButtonGroup;
+        using Type = KDecoration3::DecorationButtonType;
+        const auto layout = [decoration]() {
+            QList<QList<Type>> groups;
+            for (auto group : decoration->findChildren<Group *>()) {
+                QList<Type> buttons;
+                for (auto button : group->buttons())
+                    buttons.append(button->type());
+                groups.append(buttons);
+            }
+            return groups;
+        };
+        const auto original = layout();
+        QCOMPARE(original.size(), 2);
+        settings.setMacOsButtonLayout(true);
+        QVERIFY(settings.save());
+        QVERIFY(QMetaObject::invokeMethod(decorationSettings, "reconfigured"));
+        QCoreApplication::processEvents();
+        const QList<QList<Type>> expected{{Type::Close, Type::Minimize, Type::Maximize}, {}};
+        QCOMPARE(layout(), expected);
+        const auto left = decoration->findChildren<Group *>().first();
+        QVERIFY(left->geometry().left() < decoration->size().width() / 2);
+        const auto x = [left](int index) { return left->buttons().at(index)->geometry().left(); };
+        QVERIFY(x(0) < x(1));
+        // The window is still maximized here. Spacing must stay even at the screen edge.
+        QCOMPARE(x(1) - x(0), x(2) - x(1));
+        auto plasma = qobject_cast<KDecoration3::DecorationSettings *>(decorationSettings);
+        QVERIFY(plasma);
+        Q_EMIT plasma->decorationButtonsLeftChanged({Type::Menu});
+        Q_EMIT plasma->decorationButtonsRightChanged({Type::Close});
+        QCOMPARE(layout(), expected);
+        settings.setMacOsButtonLayout(false);
+        QVERIFY(settings.save());
+        QVERIFY(QMetaObject::invokeMethod(decorationSettings, "reconfigured"));
+        QCoreApplication::processEvents();
+        QCOMPARE(layout(), original);
 #if SBM_HAVE_BORDER_RADIUS
         QCOMPARE(decoration->borderRadius().bottomRight(), 0.);
 #endif
+
+        // Focus changes and unrelated reloads must reuse the rendered shadows.
+        const auto reload = [&]() {
+            return settings.save() && QMetaObject::invokeMethod(decorationSettings, "reconfigured");
+        };
+        const auto setActive = [client](bool active) {
+            return client->setProperty("active", active) && client->property("active").toBool() == active;
+        };
+        QVERIFY(setActive(true));
+        const auto shared = decoration->shadow();
+        QVERIFY(shared);
+        QVERIFY(setActive(false));
+        QCOMPARE(decoration->shadow(), shared);
+        QVERIFY(reload());
+        QCOMPARE(decoration->shadow(), shared);
+
+        settings.setSpecificShadowsInactiveWindows(true);
+        settings.setShadowSizeInactiveWindows(SierraBreezeModern::InternalSettings::ShadowSmallInactiveWindows);
+        QVERIFY(reload());
+        const auto inactive = decoration->shadow();
+        QVERIFY(inactive && inactive != shared);
+        QVERIFY(setActive(true));
+        QCOMPARE(decoration->shadow(), shared);
+        QVERIFY(setActive(false));
+        QCOMPARE(decoration->shadow(), inactive);
+
+        // An inactive window keeps its own shadow when the active one changes.
+        settings.setShadowStrength(100);
+        QVERIFY(reload());
+        QCOMPARE(decoration->shadow(), inactive);
+        QVERIFY(setActive(true));
+        QVERIFY(decoration->shadow() && decoration->shadow() != shared);
+        const auto weaker = decoration->shadow();
+        settings.setCornerRadius(12);
+        QVERIFY(reload());
+        QVERIFY(decoration->shadow() != weaker);
+        settings.setShadowSize(SierraBreezeModern::InternalSettings::ShadowNone);
+        QVERIFY(reload());
+        QVERIFY(!decoration->shadow());
     }
 #endif
 
@@ -197,6 +290,30 @@ private Q_SLOTS:
         QCOMPARE(maximized.topRight, 10.);
         QCOMPARE(maximized.bottomLeft, 0.);
         QCOMPARE(maximized.bottomRight, 0.);
+    }
+
+    void titleFontSpacing()
+    {
+        QFont font(QStringLiteral("SF Pro Text"), 10);
+        font.setHintingPreference(QFont::PreferFullHinting);
+        QCOMPARE(SierraBreezeModern::titleFont(font, false), font);
+        const auto adjusted = SierraBreezeModern::titleFont(font, true);
+        QCOMPARE(adjusted.hintingPreference(), QFont::PreferVerticalHinting);
+        QCOMPARE(adjusted.kerning(), font.kerning());
+        QCOMPARE(adjusted.letterSpacing(), font.letterSpacing());
+        QCOMPARE(font.hintingPreference(), QFont::PreferFullHinting);
+
+        const auto fractionalWidths = [](const QFont &font) {
+            const QFontMetricsF metrics(font);
+            int count = 0;
+            for (char letter = 'a'; letter <= 'z'; ++letter) {
+                const qreal width = metrics.horizontalAdvance(QLatin1Char(letter));
+                count += qAbs(width - qRound(width)) > 0.01;
+            }
+            return count;
+        };
+        QCOMPARE(fractionalWidths(font), 0);
+        QVERIFY(fractionalWidths(adjusted) > 0);
     }
 
     void captionGeometry()

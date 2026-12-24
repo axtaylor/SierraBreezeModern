@@ -4,6 +4,9 @@ SierraBreezeModern is a native KWin window decoration for KDE Plasma 6. It lets
 you position the window title, customize buttons and shadows, and control how
 corners look when a window is tiled or maximized.
 
+![Modern window style](screenshots/modern-window.png)
+
+
 ![Active window buttons](screenshots/ActiveButtons.gif)
 
 ![Inactive window buttons](screenshots/InactiveButtons.gif)
@@ -110,6 +113,12 @@ Click the edit icon on the SierraBreezeModern tile to open its settings.
 Choose a **corner radius** above zero to see rounded corners. Rounding the
 top corners of maximized windows is off by default. The bottom-corner checkbox
 appears when KWin supports clipping borderless windows.
+
+If letters in window titles look unevenly spaced, turn on **Fractional letter
+spacing**. Full font hinting rounds each letter to a whole pixel, and some fonts
+show it more than others. **macOS buttons on the left** shows Close, Minimize and
+Maximize on the left and ignores Plasma's **Titlebar Buttons** layout, including
+any extra buttons, until you turn it off.
 
 The **General** tab also controls title alignment, button style and spacing,
 the title bar gradient and opacity. Use **Window-Specific Overrides** to match
