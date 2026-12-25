@@ -1,11 +1,21 @@
-Unreleased
-----------
+V0.1.0
+--------
 
-* Renamed the project to SierraBreezeModern with separate plugin and configuration IDs.
+* The first version of the fork "SierraBreezeModern" with separate plugin and configuration IDs.
+
+* Added an option for rounded bottom corners with no window border. (#156 SierraBreezeEnhanced) 
+* Added an option for rounded top corners when maximized.
 * Added an option for fractional letter spacing in window titles.
 * Added an option for macOS button order on the left, independent of Plasma's layout.
+
 * Fixed uneven spacing after the first left button on maximized windows.
-* Stopped redrawing shadows on every focus change, and kept inactive windows from getting the active shadow after a settings change.
+* Fixed corner radius rounding all title bar corners when window borders are enabled. (#153 SierraBreezeEnhanced) 
+* Fixed title bar and body length misalignment at certain resolutions. (#157 SierraBreezeEnhanced) 
+* Fixed gap between title bar and window body on maximized windows at certain resolutions.
+
+* Stopped redrawing shadows on every focus change.
+* Prevented inactive windows from getting the active shadow after a settings change.
+
 
 V2.1.1
 --------
