@@ -1,5 +1,27 @@
 # SierraBreezeModern
 
+> [!WARNING]
+> **SierraBreezeModern is deprecated and no longer maintained.**
+> Development has moved to [SierraBreezeEnhanced](https://github.com/axtaylor/SierraBreezeEnhanced), which includes everything from this fork plus newer fixes and button styles. Please report issues there.
+
+### Moving to SierraBreezeEnhanced
+
+1. Optional: copy your settings **before** you install. This won't overwrite existing SierraBreezeEnhanced settings.
+   ```sh
+   cp -n ~/.config/sierrabreezemodernrc ~/.config/sierrabreezeenhancedrc
+   ```
+2. Install [SierraBreezeEnhanced](https://github.com/axtaylor/SierraBreezeEnhanced#readme).
+3. Open **System Settings → Colors & Themes → Window Decorations**, select **Sierra Breeze Enhanced** and click **Apply**.
+4. Uninstall this version from the folder you built it in:
+   ```sh
+   sudo cmake --build build/release --target uninstall
+   ```
+   If you installed it with `install.sh`, use `build` instead of `build/release`.
+
+If you used one of the Modern Sierra or Modern Dark Aurorae button styles, pick your style again after moving. They are now called SBE Sierra and SBE Dark Aurorae. Your other saved settings carry over.
+
+___
+
 SierraBreezeModern is a native KWin window decoration for KDE Plasma 6. It lets
 you position the window title, customize buttons and shadows, and control how
 corners look when a window is tiled or maximized.
